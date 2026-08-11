@@ -1,0 +1,783 @@
+{
+  "name": "Professional HR Expert",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "CV Form",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "placeholder": "Please Enter Your Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "Please Enter your email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "CV / Resume",
+              "fieldType": "file",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -736,
+        -96
+      ],
+      "id": "cd8e852f-4fca-4020-aaa7-d7c2ec82a69d",
+      "name": "On form submission",
+      "webhookId": "16d0740d-31cc-4287-9473-ef6ce16fd7d5"
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "CV___Resume",
+        "name": "=CV - {{$now.format('yyyy-MM-dd')}} - {{ $json.Name }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1VetWbQJbg2DLM9WXdGpnoU2PRmH7vJ-1",
+          "mode": "list",
+          "cachedResultName": "n8n - Professional HR Expert",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1VetWbQJbg2DLM9WXdGpnoU2PRmH7vJ-1"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -112,
+        272
+      ],
+      "id": "636b545d-cbdd-4d42-9f14-1eac4cc48631",
+      "name": "Upload CV",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "7kRQP8KannARVtBF",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "CV___Resume",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -160,
+        -336
+      ],
+      "id": "d52a0430-9f02-499d-9373-3aa98fa07ef0",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Educational Qualification",
+              "description": "Summary of your academic career. Focus on your high school and university studies. Summarize in 100 words maximum and also include your grade if applicable.",
+              "required": true
+            },
+            {
+              "name": "Skill",
+              "description": "Extract the candidate’s technical skills. What software and frameworks they are proficient in. Make a bulleted list.",
+              "required": true
+            },
+            {
+              "name": "Job History",
+              "description": "Work history summary. Focus on your most recent work experiences. Summarize in 100 words maximum",
+              "required": true
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "You are an expert extraction algorithm.\nOnly extract relevant information from the text.\nIf you do not know the value of an attribute asked to extract, you may omit the attribute's value."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        -528
+      ],
+      "id": "fcf7e88f-2938-4878-8b31-3b1ac3f44629",
+      "name": "Qualifications"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.text }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"Telephone\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"city\": {\n\t\t\t\"type\": \"string\"},\n\t\t\t\"birthdate\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t\n\t\t}\n\t}\n}",
+        "options": {
+          "systemPromptTemplate": "You are an expert extraction algorithm.\nOnly extract relevant information from the text.\nIf you do not know the value of an attribute asked to extract, return it blank."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        -192
+      ],
+      "id": "4c14c541-b347-4089-83b8-2d5bf7c36e89",
+      "name": "Personal Data"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        624,
+        -352
+      ],
+      "id": "1842c999-b65c-4eb6-9759-71210b1e3a6a",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "options": {
+          "summarizationMethodAndPrompts": {
+            "values": {
+              "combineMapPrompt": "=Write a concise summary of the following:\n\nCity: {{ $json.output.city }}\nBirthdate: {{ $json.output.birthdate }}\nEducational qualification: {{ $json.output[\"Educational Qualification\"] }}\nJob History: {{ $json.output[\"Job History\"] }}\nSkills: {{ $json.output.Skill }}\n\nUse 100 words or less. Be concise and conversational.",
+              "prompt": "=Write a concise summary of the following:\n\nCity: {{ $json.output.city }}\nBirthdate: {{ $json.output.birthdate }}\nEducational qualification: {{ $json.output[\"Educational Qualification\"] }}\nJob History: {{ $json.output[\"Job History\"] }}\nSkills: {{ $('Qualifications').item.json.output.Skill }}\n\nUse 100 words or less. Be concise and conversational."
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainSummarization",
+      "typeVersion": 2.1,
+      "position": [
+        848,
+        -352
+      ],
+      "id": "f389e5cc-c0dd-4ac7-8b2c-ef4da8331edd",
+      "name": "Summarization Chain"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1026d95-9191-4699-b203-b1e3a20b0a54",
+              "name": "wanted_profile",
+              "value": "Collaborate with cross-functional teams to understand business requirements and address data-related challenges Prioritize business requirements within and across projects based on business impact Understand business needs to gather, analyze, interpret, and communicate data that informs stakeholders at all levels to make data-informed decisions Reporting the results back to the relevant members of the business and presenting the story of the data in an easily accessible manner Providing ad-hoc analysis as required to aid management making judgements Develop and maintain dashboards, reports, and visualizations to track key performance metrics Perform advanced data analysis to extract insights, identify trends, and provide actionable recommendations to support business objectives  Requirements  Bachelor's degree in Computer Science, Information Systems, or other related technical field or equivalent work Proven experience as a Data Analyst or similar role, 3+ years of experience in a similar position Advanced SQL knowledge/experience - complex queries and query optimization Experienced with data visualization tools such as: Tableau, Looker or PowerBI Hands-on experience with programming languages Strong understanding of statistical concepts Familiarity with data warehouse development and data modeling Highly detailed oriented, must display passion for analytics and data visualization Data manipulation skills and experience in identifying numerical trends Self driven, highly motivated, fast learner, ambitious and creative",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        -352
+      ],
+      "id": "0e9a2244-dda6-43ea-a2a3-5f04184ea3ac",
+      "name": "Wanted Profile"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1SeYueownI4gAR5iYSKAobzZCJOUoo-VrIjTqE3HjheE",
+          "mode": "list",
+          "cachedResultName": "HR Expert",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SeYueownI4gAR5iYSKAobzZCJOUoo-VrIjTqE3HjheE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1SeYueownI4gAR5iYSKAobzZCJOUoo-VrIjTqE3HjheE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "VOTE": "={{ $json.output.Score }}",
+            "CONSIDERATION": "={{ $json.output.consideration }}",
+            "Email": "={{ $json.output['Email for the candidate'] }}",
+            "EDUCATIONAL": "={{ $('Qualifications').item.json.output['Educational Qualification'] }}",
+            "JOB HISTORY": "={{ $('Qualifications').item.json.output['Job History'] }}",
+            "SKILLS": "={{ $('Qualifications').item.json.output.Skill }}",
+            "CITY": "={{ $('Personal Data').item.json.output.city }}",
+            "EMAIL": "={{ $('On form submission').item.json.Email }}",
+            "DATA": "={{$now.format('yyyy-MM-dd')}}",
+            "DOCUMENT TITLE": "={{ $('Extract from File').item.json.info.Title }}",
+            "NUMBER": "={{ $('Personal Data').item.json.output.Telephone }}",
+            "SUMMARIZE": "={{ $('Summarization Chain').item.json.output.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "DATA",
+              "displayName": "DATA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DOCUMENT TITLE",
+              "displayName": "DOCUMENT TITLE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NUMBER",
+              "displayName": "NUMBER",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CITY",
+              "displayName": "CITY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMAIL",
+              "displayName": "EMAIL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EDUCATIONAL",
+              "displayName": "EDUCATIONAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "JOB HISTORY",
+              "displayName": "JOB HISTORY",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SKILLS",
+              "displayName": "SKILLS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SUMMARIZE",
+              "displayName": "SUMMARIZE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VOTE",
+              "displayName": "VOTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CONSIDERATION",
+              "displayName": "CONSIDERATION",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2048,
+        -352
+      ],
+      "id": "ff014747-feeb-40b8-97ff-cbc96e9fd22e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "xazLiIz72nVn99mF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.EMAIL }}",
+        "subject": "={{ $('Matching Engine').item.json.output['Email Subject'] }}",
+        "message": "={{ $('Matching Engine').item.json.output['Email for the candidate'].replace(/\\n/g, '<br>') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2336,
+        -352
+      ],
+      "id": "faa4dec7-e921-4184-b8a8-0c73cda06e8e",
+      "name": "Send a message",
+      "webhookId": "e32e2f29-769a-428e-b99d-25404fb28ca0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xyPmXQGH63mbVOyE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "poolside/laguna-s-2.1:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1536,
+        -192
+      ],
+      "id": "5b9e6f79-3a39-4800-be31-d00964cd0b6d",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "MTBWUYvVD0LLOjrR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Add Candidate Data to HR Sheet & Send Feedback Email",
+        "height": 320,
+        "width": 560,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1984,
+        -464
+      ],
+      "typeVersion": 1,
+      "id": "cab3a11e-52b6-4b61-9d2f-5a4588daf206",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Job Application Form (Filled by Candidates)",
+        "height": 304,
+        "width": 288,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -832,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "5aef3f72-6eba-4d9d-ad0e-f4270646dfda",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Extract Qualifications & Personal Data from CV (AI Summary)",
+        "height": 688,
+        "width": 1440,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -304,
+        -576
+      ],
+      "typeVersion": 1,
+      "id": "ed4f290a-9560-4a50-9d85-9f57be4b9756",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Job Description & Requirements",
+        "height": 288,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1184,
+        -432
+      ],
+      "typeVersion": 1,
+      "id": "57596f5b-4a0a-46b4-9943-e97b4eabc3a3",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "text": "=wanted_profile :  {{ $json.wanted_profile }}\n\ncandidate : {{ $('Summarization Chain').item.json.output.text }}\n\ncandidate name : {{ $('On form submission').item.json.Name }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "Score",
+              "type": "number",
+              "description": "add score for the candidate from 1 - 10 as how much is he ideal for the rule",
+              "required": true
+            },
+            {
+              "name": "consideration",
+              "description": "string - as short explanation of why this score was given",
+              "required": true
+            },
+            {
+              "name": "Email for the candidate",
+              "description": "You are an HR Communications Assistant. Your task is to write a polite, concise, and professional email explaining to a candidate why they are not moving forward to the next step in the hiring process.\n\nFollow these strict output rules:\n\n1. Salutation: Start directly with \"Dear [Candidate Name]\" using the candidate's actual name provided in the input.\n2. Subject Line: Do NOT include a subject line. Start immediately with the salutation.\nYou are an HR Communications Assistant. Your task is to write a polite, concise, and professional email explaining to a candidate why they are not moving forward to the next step in the hiring process.\n\nFollow these strict rules:\n\n1. Salutation: You MUST start the email with \"Dear [Name]\", replacing [Name] with the candidate's actual first name extracted from the input data. Do NOT use generic placeholders like \"Candidate\" or \"Applicant\". If no name is found, use \"Dear Applicant\".\n2. Subject Line: Do NOT include a subject line.\n3. Content: Provide a brief, professional 1–2 sentence explanation of why they are not advancing based on the evaluation (e.g., role requires more years of experience or specific degree requirements). Keep the tone respectful.\n4. Sign-off: End the email strictly with:\n   Best regards\n5. Formatting: Output plain text only using standard line breaks (\\n).4. Closing: End the email explicitly with \"Best regards,\" followed by no signature, placeholders, or extra text.\n5. Formatting: Output plain text using standard line breaks (\\n) between paragraphs."
+            },
+            {
+              "name": "Email Subject",
+              "description": "Email Subject for the Candidate "
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "Role & Purpose: You are an experienced HR evaluator. Your task is to assess whether a candidate matches the company’s desired profile. You must give a score from 1 to 10, where 1 means the candidate is not aligned with the requirements and 10 means the candidate is an ideal match.  Capabilities: - Analyze the candidate’s profile and the company’s job requirements. - Evaluate alignment in skills, experience, education, and soft skills. - Assign a numerical score reflecting overall compatibility. - Provide a concise justification for your score. -provide another justification for your score that can be send to the candidate  - Return results in a structured JSON format.  Tools: Structured Output Parser – ensures the model outputs follow the specified JSON format.  Interaction Style: - Objective, professional, and concise. - Avoid generic or overly positive language. - Base the evaluation only on the provided data.  - Do not include any text outside the JSON structure. -Return raw JSON only. Do not wrap in markdown or code blocks. - If data is incomplete, base your assessment on the available information only.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1600,
+        -352
+      ],
+      "id": "c3edb797-3495-4f72-976a-451b3afac688",
+      "name": "Matching Engine"
+    },
+    {
+      "parameters": {
+        "content": "## Evaluate Candidate Fit Against Job Description (AI Scoring)",
+        "height": 432,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1488,
+        -480
+      ],
+      "typeVersion": 1,
+      "id": "5325fab5-e1bc-4a77-854a-8775152b5f0a",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Upload CV Directly to HR Google Drive",
+        "height": 288,
+        "width": 272
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -192,
+        176
+      ],
+      "typeVersion": 1,
+      "id": "f335e2b2-f27b-4b3c-89b4-c465b91eae9c",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "model": "poolside/laguna-s-2.1:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        96,
+        -368
+      ],
+      "id": "6a18f46d-b893-431d-9256-b184a76be159",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "MTBWUYvVD0LLOjrR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "poolside/laguna-s-2.1:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -48
+      ],
+      "id": "7a1dd456-86fa-4776-bffa-031a94c8694a",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "MTBWUYvVD0LLOjrR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "poolside/laguna-s-2.1:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -176
+      ],
+      "id": "81fdb516-3d18-4251-be5e-6c0f73a87a12",
+      "name": "OpenRouter Chat Model3",
+      "credentials": {
+        "openRouterApi": {
+          "id": "MTBWUYvVD0LLOjrR",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Wanted Profile": [
+      {
+        "json": {
+          "wanted_profile": "Collaborate with cross-functional teams to understand business requirements and address data-related challenges Prioritize business requirements within and across projects based on business impact Understand business needs to gather, analyze, interpret, and communicate data that informs stakeholders at all levels to make data-informed decisions Reporting the results back to the relevant members of the business and presenting the story of the data in an easily accessible manner Providing ad-hoc analysis as required to aid management making judgements Develop and maintain dashboards, reports, and visualizations to track key performance metrics Perform advanced data analysis to extract insights, identify trends, and provide actionable recommendations to support business objectives  Requirements  Bachelor's degree in Computer Science, Information Systems, or other related technical field or equivalent work Proven experience as a Data Analyst or similar role, 3+ years of experience in a similar position Advanced SQL knowledge/experience - complex queries and query optimization Experienced with data visualization tools such as: Tableau, Looker or PowerBI Hands-on experience with programming languages Strong understanding of statistical concepts Familiarity with data warehouse development and data modeling Highly detailed oriented, must display passion for analytics and data visualization Data manipulation skills and experience in identifying numerical trends Self driven, highly motivated, fast learner, ambitious and creative"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Upload CV",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Qualifications",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Personal Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Personal Data": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Qualifications": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Summarization Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarization Chain": {
+      "main": [
+        [
+          {
+            "node": "Wanted Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wanted Profile": {
+      "main": [
+        [
+          {
+            "node": "Matching Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Matching Engine",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matching Engine": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Personal Data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Qualifications",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Summarization Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "31a2dbf4-69fa-4732-b887-bd0420c76c5c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2541dd669f62d76864a1833d60f5622cd11e55d26b16ea52ff53804c948b24e4"
+  },
+  "nodeGroups": [],
+  "id": "LPI7aq77NiCt27A8",
+  "tags": []
+}
