@@ -20,8 +20,7 @@ HR teams reviewing applications manually can't realistically read every CV close
 
 ## Workflow Architecture
 
-![n8n Workflow Canvas](./assets/workflow-canvas.png)
-
+![n8n Workflow Canvas](https://raw.githubusercontent.com/Abdelrahman-Tartourr/auto-01-HR-Expert/main/Screenshot%202026-08-11%20052417.png)
 
 ## What I'd Improve with More Time
 
